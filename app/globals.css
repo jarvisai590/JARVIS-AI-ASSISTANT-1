@@ -337,3 +337,242 @@ a {
     transform: translateY(0);
   }
 }
+
+/* JARVIS AI AVATAR SCREEN */
+
+.assistant-screen {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  margin: 25px auto;
+  padding: 28px 20px;
+  overflow: hidden;
+  text-align: center;
+  border: 1px solid rgba(105, 130, 255, 0.3);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(91, 70, 255, 0.16), transparent 45%),
+    linear-gradient(145deg, #10172d, #080d1c);
+  box-shadow: 0 0 35px rgba(70, 90, 255, 0.15);
+}
+
+.assistant-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.assistant-label {
+  color: #8fa7ff;
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+
+.assistant-top h2 {
+  color: #ffffff;
+  margin: 6px 0;
+  font-size: 21px;
+}
+
+.assistant-online {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #5af5c4;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.assistant-online span,
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #50f5bb;
+  box-shadow: 0 0 12px #50f5bb;
+}
+
+.avatar-area {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 250px;
+  height: 250px;
+  margin: 25px auto;
+}
+
+.avatar-glow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #273c8d, #6335a8, #0e8ca8);
+  border: 2px solid rgba(120, 190, 255, 0.8);
+  box-shadow:
+    0 0 25px rgba(75, 130, 255, 0.7),
+    0 0 65px rgba(120, 65, 255, 0.35);
+  animation: avatarFloat 3s ease-in-out infinite;
+}
+
+.avatar-face {
+  font-size: 75px;
+  filter: drop-shadow(0 0 12px rgba(150, 190, 255, 0.5));
+}
+
+.avatar-ring {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgba(90, 160, 255, 0.35);
+  border-radius: 50%;
+  animation: avatarRotate 12s linear infinite;
+}
+
+.ring-two {
+  width: 185px;
+  height: 185px;
+  border-style: dashed;
+  border-color: rgba(180, 100, 255, 0.55);
+  animation-direction: reverse;
+  animation-duration: 16s;
+}
+
+.avatar-sparkle {
+  position: absolute;
+  top: 20px;
+  right: 25px;
+  color: #79eaff;
+  filter: drop-shadow(0 0 8px #79eaff);
+}
+
+.assistant-info h1 {
+  color: #ffffff;
+  font-size: 27px;
+  margin: 10px 0;
+}
+
+.assistant-info p {
+  color: #aab8dc;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.assistant-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin: 22px 0;
+  color: #9eafff;
+  font-size: 13px;
+}
+
+.pulse-dot.listening {
+  background: #ff5eae;
+  box-shadow: 0 0 14px #ff5eae;
+  animation: statusPulse 1s infinite;
+}
+
+.assistant-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.voice-button,
+.sound-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  border: 1px solid rgba(130, 160, 255, 0.5);
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.voice-button {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #496cff, #9b4dff);
+  box-shadow: 0 0 25px rgba(95, 100, 255, 0.5);
+}
+
+.voice-button:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 35px rgba(110, 120, 255, 0.8);
+}
+
+.voice-button.voice-active {
+  background: linear-gradient(135deg, #e83f94, #8e4dff);
+}
+
+.sound-button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(60, 80, 150, 0.4);
+}
+
+.assistant-hint {
+  color: #7e90ba;
+  font-size: 11px;
+  margin-top: 18px;
+}
+
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes avatarRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes statusPulse {
+  50% { opacity: 0.35; transform: scale(1.4); }
+}
+
+@media (max-width: 480px) {
+  .assistant-screen {
+    padding: 20px 14px;
+    border-radius: 20px;
+  }
+
+  .avatar-area {
+    width: 220px;
+    height: 220px;
+  }
+
+  .avatar-glow {
+    width: 135px;
+    height: 135px;
+  }
+
+  .avatar-face {
+    font-size: 65px;
+  }
+
+  .avatar-ring {
+    width: 195px;
+    height: 195px;
+  }
+
+  .ring-two {
+    width: 165px;
+    height: 165px;
+  }
+
+  .assistant-info h1 {
+    font-size: 23px;
+  }
+}
