@@ -1,0 +1,210 @@
+"use client";
+
+import { useEffect, useState, FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
+
+type Memory = {
+  id: string;
+  title: string;
+  content: string;
+  created_at: string;
+};
+
+export default function MemoryPage() {
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function loadMemories() {
+    if (!supabase) {
+      setError("Supabase is not configured yet.");
+      setLoading(false);
+      return;
+    }
+
+    const { data: userData, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError || !userData.user) {
+      setError("Please log in to use Personal Memory.");
+      setLoading(false);
+      return;
+    }
+
+    const { data, error: queryError } = await supabase
+      .from("memories")
+      .select("id, title, content, created_at")
+      .eq("user_id", userData.user.id)
+      .order("created_at", { ascending: false });
+
+    if (queryError) {
+      setError("Could not load memories. Check your database setup.");
+    } else {
+      setMemories(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadMemories();
+  }, []);
+
+  async function saveMemory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!supabase) return;
+
+    setSaving(true);
+    setError("");
+
+    const { data: userData, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError || !userData.user) {
+      setError("Please log in first.");
+      setSaving(false);
+      return;
+    }
+
+    const { error: insertError } = await supabase
+      .from("memories")
+      .insert({
+        user_id: userData.user.id,
+        title: title.trim(),
+        content: content.trim(),
+      });
+
+    if (insertError) {
+      setError("Could not save memory.");
+    } else {
+      setTitle("");
+      setContent("");
+      await loadMemories();
+    }
+
+    setSaving(false);
+  }
+
+  async function deleteMemory(id: string) {
+    if (!supabase) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this memory?"
+    );
+
+    if (!confirmed) return;
+
+    const { error: deleteError } = await supabase
+      .from("memories")
+      .delete()
+      .eq("id", id);
+
+    if (deleteError) {
+      setError("Could not delete memory.");
+    } else {
+      setMemories((current) =>
+        current.filter((memory) => memory.id !== id)
+      );
+    }
+  }
+
+  return (
+    <main className="main">
+      <section className="hero">
+        <h1>Personal Memory</h1>
+        <p>Save important notes for your JARVIS assistant.</p>
+      </section>
+
+      <section className="chat-card" style={{ padding: 20 }}>
+        <form onSubmit={saveMemory}>
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Memory title"
+            required
+            maxLength={120}
+            style={{
+              width: "100%",
+              padding: 13,
+              marginBottom: 12,
+              borderRadius: 10,
+              border: "1px solid #263149",
+              background: "#080e1d",
+              color: "white",
+            }}
+          />
+
+          <textarea
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            placeholder="Write something to remember..."
+            required
+            maxLength={5000}
+            rows={4}
+            style={{
+              width: "100%",
+              padding: 13,
+              marginBottom: 12,
+              borderRadius: 10,
+              border: "1px solid #263149",
+              background: "#080e1d",
+              color: "white",
+              resize: "vertical",
+            }}
+          />
+
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={saving || !title.trim() || !content.trim()}
+          >
+            {saving ? "Saving..." : "Save Memory"}
+          </button>
+        </form>
+
+        {error && <p className="error">{error}</p>}
+      </section>
+
+      <section style={{ marginTop: 30 }}>
+        <h2>Your saved memories</h2>
+
+        {loading ? (
+          <p>Loading memories...</p>
+        ) : memories.length === 0 ? (
+          <p style={{ color: "#9ba8c2" }}>
+            No memories saved yet.
+          </p>
+        ) : (
+          memories.map((memory) => (
+            <article
+              key={memory.id}
+              className="chat-card"
+              style={{ padding: 18, marginTop: 14 }}
+            >
+              <h3>{memory.title}</h3>
+              <p style={{ whiteSpace: "pre-wrap" }}>
+                {memory.content}
+              </p>
+              <small style={{ color: "#9ba8c2" }}>
+                {new Date(memory.created_at).toLocaleString()}
+              </small>
+              <div style={{ marginTop: 14 }}>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => deleteMemory(memory.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+    </main>
+  );
+}
