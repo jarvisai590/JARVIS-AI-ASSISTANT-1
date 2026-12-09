@@ -184,3 +184,156 @@ a {
     padding: 12px 14px;
   }
   }
+
+/* JARVIS Futuristic Navigation */
+
+.navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  margin: 16px auto;
+  width: 100%;
+  border: 1px solid rgba(90, 120, 255, 0.25);
+  border-radius: 18px;
+  background: rgba(10, 17, 38, 0.88);
+  box-shadow: 0 0 25px rgba(40, 90, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.navigation-heading {
+  display: none;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border: 1px solid rgba(110, 130, 255, 0.15);
+  border-radius: 12px;
+  color: #b8c5e8;
+  background: rgba(35, 48, 85, 0.35);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.nav-link:hover {
+  color: #ffffff;
+  border-color: #6b8cff;
+  background: rgba(65, 90, 180, 0.3);
+  box-shadow: 0 0 15px rgba(75, 120, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.nav-link.active {
+  color: #ffffff;
+  border-color: #7c8cff;
+  background: linear-gradient(
+    135deg,
+    rgba(65, 100, 255, 0.4),
+    rgba(150, 65, 255, 0.35)
+  );
+  box-shadow: 0 0 18px rgba(100, 100, 255, 0.25);
+}
+
+.active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #50eaff;
+  box-shadow: 0 0 10px #50eaff;
+}
+
+.menu-toggle {
+  display: none;
+  color: #ffffff;
+  background: rgba(40, 60, 120, 0.5);
+  border: 1px solid rgba(100, 140, 255, 0.4);
+  border-radius: 12px;
+  padding: 11px;
+  cursor: pointer;
+}
+
+.navigation-footer {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px 0;
+  }
+
+  .navigation {
+    display: none;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 16px;
+    padding: 16px;
+  }
+
+  .navigation.navigation-open {
+    display: flex;
+    animation: jarvisMenuIn 0.25s ease;
+  }
+
+  .navigation-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #8eaaff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    padding: 8px 4px 14px;
+  }
+
+  .online-indicator {
+    color: #54f5c5;
+    font-size: 10px;
+  }
+
+  .nav-link {
+    justify-content: flex-start;
+    width: 100%;
+    padding: 13px;
+  }
+
+  .navigation-footer {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 14px 5px 4px;
+    color: #8195bd;
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4dffb8;
+    box-shadow: 0 0 10px #4dffb8;
+  }
+}
+
+@keyframes jarvisMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
