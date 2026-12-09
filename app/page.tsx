@@ -1,9 +1,11 @@
+
 "use client";
 
 import { useEffect, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Send, Bot, User, Mic, Volume2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import AssistantAvatar from "./components/assistant-avatar";
 
 type Message = {
   role: "user" | "assistant";
@@ -167,6 +169,8 @@ export default function Home() {
 
   return (
     <main className="main">
+      <AssistantAvatar />
+
       <section className="hero">
         <h1>Your AI Assistant</h1>
         <p>Talk with your personal JARVIS assistant.</p>
@@ -239,4 +243,4 @@ export default function Home() {
       </div>
     </main>
   );
-    }
+}
