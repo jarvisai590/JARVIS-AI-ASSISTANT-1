@@ -1,33 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyUser } from "@/lib/supabase-server";
-import { supabaseServer } from "@/lib/supabase-server";
+import {
+  verifyUser,
+  createUserClient,
+} from "@/lib/supabase-server";
 
 export const runtime = "nodejs";
 
-async function getUser(request: NextRequest) {
+async function getAuthenticatedClient(request: NextRequest) {
   const authorization = request.headers.get("authorization");
+
   const token = authorization?.startsWith("Bearer ")
     ? authorization.slice(7)
     : "";
 
-  return verifyUser(token);
+  const user = await verifyUser(token);
+
+  if (!user || !token) return null;
+
+  return {
+    user,
+    supabase: createUserClient(token),
+  };
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await getUser(request);
+    const auth = await getAuthenticatedClient(request);
 
-    if (!user) {
+    if (!auth) {
       return NextResponse.json(
         { error: "Authentication required." },
         { status: 401 }
       );
     }
 
-    const { data, error } = await supabaseServer
+    const { data, error } = await auth.supabase
       .from("memories")
       .select("id, content, created_at")
-      .eq("user_id", user.id)
+      .eq("user_id", auth.user.id)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -48,9 +58,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await getUser(request);
+    const auth = await getAuthenticatedClient(request);
 
-    if (!user) {
+    if (!auth) {
       return NextResponse.json(
         { error: "Authentication required." },
         { status: 401 }
@@ -70,10 +80,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data, error } = await supabaseServer
+    const { data, error } = await auth.supabase
       .from("memories")
       .insert({
-        user_id: user.id,
+        user_id: auth.user.id,
         content,
       })
       .select("id, content, created_at")
@@ -86,7 +96,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ memory: data }, { status: 201 });
+    return NextResponse.json(
+      { memory: data },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json(
       { error: "Memory service failed." },
@@ -97,9 +110,9 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const user = await getUser(request);
+    const auth = await getAuthenticatedClient(request);
 
-    if (!user) {
+    if (!auth) {
       return NextResponse.json(
         { error: "Authentication required." },
         { status: 401 }
@@ -115,11 +128,11 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const { error } = await supabaseServer
+    const { error } = await auth.supabase
       .from("memories")
       .delete()
       .eq("id", id)
-      .eq("user_id", user.id);
+      .eq("user_id", auth.user.id);
 
     if (error) {
       return NextResponse.json(
@@ -135,4 +148,4 @@ export async function DELETE(request: NextRequest) {
       { status: 500 }
     );
   }
-    }
+      }
