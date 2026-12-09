@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Navigation from "./components/navigation";
@@ -28,7 +29,9 @@ export default function RootLayout({
             <div className="brand">
               JARVIS<span> AI</span>
             </div>
-            <div className="status">● Personal AI Assistant</div>
+            <div className="status">
+              ● Personal AI Assistant
+            </div>
           </header>
 
           <Navigation />
@@ -42,4 +45,4 @@ export default function RootLayout({
       </body>
     </html>
   );
-      }
+}
