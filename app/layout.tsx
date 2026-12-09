@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Navigation from "./components/navigation";
 
 export const metadata: Metadata = {
   title: "JARVIS AI Assistant",
@@ -21,7 +22,24 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <div className="app-shell">
+          <header className="topbar">
+            <div className="brand">
+              JARVIS<span> AI</span>
+            </div>
+            <div className="status">● Personal AI Assistant</div>
+          </header>
+
+          <Navigation />
+
+          {children}
+
+          <footer className="footer">
+            JARVIS AI Assistant · Personal Workspace
+          </footer>
+        </div>
+      </body>
     </html>
   );
-                                   }
+      }
