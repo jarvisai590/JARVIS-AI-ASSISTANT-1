@@ -1,22 +1,14 @@
-
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  Home,
-  MessageCircle,
-  ScanLine,
-  Mic,
-  Brain,
-  BookOpen,
-  HeartPulse,
-  UserRound,
-  Settings,
-  Menu,
-  X,
+  Home, MessageCircle, ScanLine, Mic, Brain,
+  BookOpen, HeartPulse, UserRound, Settings,
+  Menu, X, LogOut
 } from "lucide-react";
 import { useState } from "react";
+import { supabase } from "../../lib/supabase";
 
 const items = [
   { name: "Home", href: "/", icon: Home },
@@ -32,7 +24,29 @@ const items = [
 
 export default function Navigation() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleLogout() {
+    if (!supabase || loading) return;
+
+    setLoading(true);
+    setError("");
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setError(error.message);
+      setLoading(false);
+      return;
+    }
+
+    setOpen(false);
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
     <>
@@ -68,6 +82,18 @@ export default function Navigation() {
             </Link>
           );
         })}
+
+        <button
+          type="button"
+          className="nav-link"
+          onClick={handleLogout}
+          disabled={loading || !supabase}
+        >
+          <LogOut size={19} />
+          <span>{loading ? "Logging out..." : "Logout"}</span>
+        </button>
+
+        {error && <p className="error">{error}</p>}
 
         <div className="navigation-footer">
           <span className="status-dot" />

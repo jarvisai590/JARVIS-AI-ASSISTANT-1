@@ -576,3 +576,116 @@ a {
     font-size: 23px;
   }
 }
+
+/* JARVIS SETTINGS */
+.settings-card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 22px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.settings-row p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-choice,
+.settings-toggle,
+.settings-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: transparent;
+}
+
+.settings-choice.selected,
+.settings-toggle.enabled {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+.settings-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f4f6fc;
+  --surface: #ffffff;
+  --border: #d7deed;
+  --text: #172033;
+  --muted: #5d6880;
+}
+
+:root[data-theme="light"] .navigation {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .nav-link {
+  color: #33415e;
+  background: #eef2fb;
+}
+
+:root[data-theme="light"] .chat-form input {
+  background: #ffffff;
+  color: #172033;
+}
+
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (max-width: 600px) {
+  .settings-row,
+  .settings-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .settings-actions {
+    width: 100%;
+  }
+
+  .settings-choice {
+    flex: 1;
+  }
+}
