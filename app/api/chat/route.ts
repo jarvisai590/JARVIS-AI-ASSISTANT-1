@@ -12,14 +12,14 @@ export async function POST(request: NextRequest) {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    const geminiApiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.OPENROUTER_API_KEY;
 
     if (!supabaseUrl || !supabaseAnonKey) {
       return errorResponse("Supabase environment variables are missing.", 500);
     }
 
-    if (!geminiApiKey) {
-      return errorResponse("GEMINI_API_KEY is missing in Vercel.", 500);
+    if (!apiKey) {
+      return errorResponse("OPENROUTER_API_KEY is missing in Vercel.", 500);
     }
 
     const authorization = request.headers.get("authorization") || "";
@@ -64,29 +64,30 @@ export async function POST(request: NextRequest) {
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
+          "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "x-goog-api-key": geminiApiKey,
+          "HTTP-Referer": "https://jarvis-ai-assistant.vercel.app",
+          "X-Title": "JARVIS AI Assistant",
         },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "You are JARVIS, a helpful AI assistant. Reply in the same language as the user. Be clear, accurate, and friendly."
-            }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 2048
-          }
+          model: "openrouter/free",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are JARVIS, a helpful AI assistant. Reply in the same language as the user. Be clear, accurate, and friendly.",
+            },
+            {
+              role: "user",
+              content: message,
+            },
+          ],
         }),
-        cache: "no-store"
+        cache: "no-store",
       }
     );
 
@@ -94,20 +95,17 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const providerError =
-        result?.error?.message || "Gemini API request failed.";
+        result?.error?.message || "OpenRouter API request failed.";
       return errorResponse(providerError, response.status);
     }
 
-    const reply = result?.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text || "")
-      .join("")
-      .trim();
+    const reply = result?.choices?.[0]?.message?.content;
 
-    if (!reply) {
+    if (typeof reply !== "string" || !reply.trim()) {
       return errorResponse("JARVIS did not receive a response. Try again.", 502);
     }
 
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply: reply.trim() });
   } catch (error) {
     console.error("JARVIS API error:", error);
     return errorResponse("Internal chat server error.", 500);
