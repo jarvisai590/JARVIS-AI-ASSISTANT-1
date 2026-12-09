@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyUser } from "@/lib/supabase-server";
 
 export const runtime = "nodejs";
 
@@ -8,8 +9,22 @@ export async function POST(request: NextRequest) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { error: "AI service is not configured yet." },
+        { error: "AI service is not configured." },
         { status: 503 }
+      );
+    }
+
+    const authorization = request.headers.get("authorization");
+    const accessToken = authorization?.startsWith("Bearer ")
+      ? authorization.slice(7)
+      : "";
+
+    const user = await verifyUser(accessToken);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: "Please log in to use JARVIS." },
+        { status: 401 }
       );
     }
 
@@ -17,16 +32,9 @@ export async function POST(request: NextRequest) {
     const message =
       typeof body.message === "string" ? body.message.trim() : "";
 
-    if (!message) {
+    if (!message || message.length > 10000) {
       return NextResponse.json(
-        { error: "Please enter a message." },
-        { status: 400 }
-      );
-    }
-
-    if (message.length > 10000) {
-      return NextResponse.json(
-        { error: "Message is too long." },
+        { error: "Invalid message." },
         { status: 400 }
       );
     }
@@ -38,8 +46,6 @@ export async function POST(request: NextRequest) {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer":
-            process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
           "X-Title": "JARVIS AI Assistant",
         },
         body: JSON.stringify({
@@ -50,7 +56,7 @@ export async function POST(request: NextRequest) {
             {
               role: "system",
               content:
-                "You are JARVIS, a helpful, clear, and friendly personal AI assistant. Answer accurately and admit when you are unsure.",
+                "You are JARVIS, a helpful personal AI assistant. Give accurate and clear answers.",
             },
             {
               role: "user",
@@ -64,10 +70,8 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("OpenRouter error:", data);
-
       return NextResponse.json(
-        { error: "The AI service could not process your request." },
+        { error: "AI service request failed." },
         { status: 502 }
       );
     }
@@ -76,18 +80,18 @@ export async function POST(request: NextRequest) {
 
     if (typeof reply !== "string" || !reply.trim()) {
       return NextResponse.json(
-        { error: "The AI returned an empty response." },
+        { error: "Empty AI response." },
         { status: 502 }
       );
     }
 
     return NextResponse.json({ reply });
   } catch (error) {
-    console.error("Chat API error:", error);
+    console.error("JARVIS chat error:", error);
 
     return NextResponse.json(
-      { error: "An unexpected server error occurred." },
+      { error: "Server error occurred." },
       { status: 500 }
     );
   }
-         }
+      }
