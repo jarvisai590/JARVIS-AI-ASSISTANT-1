@@ -1,155 +1,220 @@
 "use client";
 
-import { useState } from "react";
-import { Mic, Volume2, Square, Languages } from "lucide-react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Mic, MicOff, Volume2, Square } from "lucide-react";
+import { supabase } from "../../lib/supabase";
 
 export default function VoicePage() {
-  const [language, setLanguage] = useState("bn-BD");
+  const router = useRouter();
+  const recognition = useRef<any>(null);
   const [listening, setListening] = useState(false);
-  const [text, setText] = useState("");
-  const [speaking, setSpeaking] = useState(false);
-  const [error, setError] = useState("");
+  const [language, setLanguage] = useState("bn-BD");
+  const [status, setStatus] = useState("JARVIS is ready.");
+  const [lastReply, setLastReply] = useState("");
 
-  function startListening() {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setError("এই ব্রাউজারে Voice Input সমর্থিত নয়। Chrome ব্যবহার করো।");
+  function speak(message: string) {
+    if (!("speechSynthesis" in window)) {
+      setStatus(message);
       return;
     }
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = language;
-    recognition.continuous = false;
-    recognition.interimResults = false;
+    window.speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(message);
+    speech.lang = language;
 
-    recognition.onstart = () => {
-      setListening(true);
-      setError("");
+    const voices = window.speechSynthesis.getVoices();
+    const femaleVoice = voices.find((voice) =>
+      /female|zira|samantha|susan|karen|google.*female/i.test(voice.name)
+    );
+
+    if (femaleVoice) speech.voice = femaleVoice;
+
+    speech.rate = 0.95;
+    window.speechSynthesis.speak(speech);
+    setStatus(message);
+  }
+
+  async function handleCommand(raw: string) {
+    const command = raw.toLowerCase().trim();
+    setStatus("You said: " + raw);
+
+    if (/stop speaking|বন্ধ কর|চুপ কর/.test(command)) {
+      window.speechSynthesis.cancel();
+      setStatus("Voice stopped.");
+      return;
+    }
+
+    if (/home|হোম|হোম পেজ/.test(command)) {
+      router.push("/");
+      speak("Opening home.");
+      return;
+    }
+
+    if (/open chat|চ্যাট খোলো|চ্যাট ওপেন/.test(command)) {
+      router.push("/chat");
+      speak("Opening chat.");
+      return;
+    }
+
+    if (/open scan|scan খোলো|স্ক্যান খোলো/.test(command)) {
+      router.push("/scan");
+      speak("Opening scan.");
+      return;
+    }
+
+    if (/open journal|জার্নাল খোলো/.test(command)) {
+      router.push("/journal");
+      speak("Opening journal.");
+      return;
+    }
+
+    if (/open memories|মেমোরি খোলো/.test(command)) {
+      router.push("/memories");
+      speak("Opening memories.");
+      return;
+    }
+
+    if (/open mood|মুড খোলো/.test(command)) {
+      router.push("/mood");
+      speak("Opening mood tracker.");
+      return;
+    }
+
+    if (/open profile|প্রোফাইল খোলো/.test(command)) {
+      router.push("/profile");
+      speak("Opening profile.");
+      return;
+    }
+
+    if (/open settings|সেটিংস খোলো/.test(command)) {
+      router.push("/settings");
+      speak("Opening settings.");
+      return;
+    }
+
+    if (/read again|আবার বল/.test(command)) {
+      if (lastReply) speak(lastReply);
+      else speak("There is no previous reply.");
+      return;
+    }
+
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Please log in first.");
+
+      setStatus("JARVIS is thinking...");
+
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ message: raw }),
+      });
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Chat failed.");
+
+      const reply = result.reply || "I could not answer that.";
+      setLastReply(reply);
+      speak(reply);
+    } catch (error) {
+      speak(error instanceof Error ? error.message : "Something went wrong.");
+    }
+  }
+
+  function startListening() {
+    const browser = window as any;
+    const SpeechRecognition =
+      browser.SpeechRecognition || browser.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setStatus("Speech recognition is not supported. Please use Chrome.");
+      return;
+    }
+
+    if (recognition.current) recognition.current.stop();
+
+    const instance = new SpeechRecognition();
+    instance.lang = language;
+    instance.continuous = true;
+    instance.interimResults = false;
+
+    instance.onresult = (event: any) => {
+      const transcript =
+        event.results[event.results.length - 1][0].transcript;
+      handleCommand(transcript);
     };
 
-    recognition.onresult = (event: any) => {
-      setText(event.results[0][0].transcript);
-    };
-
-    recognition.onerror = () => {
-      setError("Voice Input চালু হয়নি। Microphone permission পরীক্ষা করো।");
+    instance.onerror = (event: any) => {
+      setStatus("Voice error: " + event.error);
       setListening(false);
     };
 
-    recognition.onend = () => setListening(false);
+    instance.onend = () => setListening(false);
 
-    recognition.start();
+    recognition.current = instance;
+
+    try {
+      instance.start();
+      setListening(true);
+      setStatus("Listening... Speak now.");
+    } catch {
+      setStatus("Could not start microphone. Try again.");
+    }
   }
 
-  function speakText() {
-    if (!text.trim()) {
-      setError("আগে কিছু বলো অথবা লিখো।");
-      return;
-    }
-
-    if (!("speechSynthesis" in window)) {
-      setError("এই ব্রাউজারে Voice Output সমর্থিত নয়।");
-      return;
-    }
-
+  function stopListening() {
+    recognition.current?.stop();
+    recognition.current = null;
     window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    utterance.rate = 0.92;
-    utterance.pitch = 1.15;
-
-    const voices = window.speechSynthesis.getVoices();
-    const voice = voices.find(
-      (v) =>
-        v.lang.toLowerCase().startsWith(language.slice(0, 2)) &&
-        /female|woman/i.test(v.name)
-    );
-
-    if (voice) utterance.voice = voice;
-
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => {
-      setSpeaking(false);
-      setError("Voice চালানো যায়নি।");
-    };
-
-    window.speechSynthesis.speak(utterance);
-  }
-
-  function stopSpeaking() {
-    window.speechSynthesis.cancel();
-    setSpeaking(false);
+    setListening(false);
+    setStatus("Voice command stopped.");
   }
 
   return (
     <main className="main">
       <section className="hero">
-        <h1>JARVIS Voice 💜</h1>
-        <p>Your friendly AI voice companion</p>
+        <Mic size={38} />
+        <h1>JARVIS Voice Assistant</h1>
+        <p>Speak in Bengali or English to control JARVIS.</p>
       </section>
 
-      <section className="chat-card">
-        <h2>
-          <Languages size={20} /> Select Language
-        </h2>
-
+      <section className="settings-card">
+        <h2>Voice Language</h2>
         <select
           value={language}
-          onChange={(e) => setLanguage(e.target.value)}
-          style={{ width: "100%", padding: 14, margin: "15px 0" }}
+          onChange={(event) => setLanguage(event.target.value)}
+          disabled={listening}
         >
           <option value="bn-BD">বাংলা</option>
           <option value="en-US">English</option>
-          <option value="hi-IN">हिन्दी</option>
         </select>
 
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="এখানে লিখো অথবা Microphone চাপ দিয়ে কথা বলো..."
-          rows={5}
-          style={{ width: "100%", padding: 14, borderRadius: 12 }}
-        />
-
-        {error && <p className="error">{error}</p>}
-
-        <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={startListening}
-          >
-            <Mic size={18} />
-            {listening ? "Listening..." : "Speak"}
+        <div style={{ marginTop: 24, display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <button onClick={startListening} disabled={listening}>
+            <Mic size={18} /> Start Listening
           </button>
 
-          <button
-            type="button"
-            className="primary-button"
-            onClick={speakText}
-          >
-            <Volume2 size={18} />
-            Speak Reply
+          <button onClick={stopListening} disabled={!listening}>
+            <MicOff size={18} /> Stop
           </button>
 
-          <button
-            type="button"
-            className="primary-button"
-            onClick={stopSpeaking}
-            disabled={!speaking}
-          >
-            <Square size={17} /> Stop
+          <button onClick={() => lastReply && speak(lastReply)} disabled={!lastReply}>
+            <Volume2 size={18} /> Repeat Answer
           </button>
         </div>
 
-        <p style={{ marginTop: 20, opacity: 0.7 }}>
-          JARVIS is ready to listen to you.
+        <p style={{ marginTop: 20 }}>
+          {listening ? "🎙️ Listening..." : "🔵 " + status}
         </p>
+
+        <p>Try saying: “Open Chat”, “Open Journal”, “হোম খোলো”, or ask JARVIS a question.</p>
       </section>
     </main>
   );
